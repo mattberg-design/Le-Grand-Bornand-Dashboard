@@ -152,7 +152,6 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
     </aside>
   </div>
 
-<section class="banner" aria-label="Aravis im Winter"><div class="section-head"><div><h2>Aravis im Winter</h2><p>Nebenan liegt La Clusaz. Ein kostenloser Shuttle verbindet beide Skigebiete.</p></div></div><figure><img src="https://loisirs74.fr/img/stations-de-ski/la-clusaz-hero.jpg" alt="Das Skigebiet von La Clusaz im Aravis-Massiv" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('section').remove()"><figcaption>Das Skigebiet von La Clusaz. Foto: Loisirs 74</figcaption></figure></section>
   <div class="bottom-grid">
     <section class="card list-card"><div class="list-head"><h3>Pisten &amp; Übungsbereiche</h3><input class="search" id="pisteSearch" placeholder="Piste suchen …"></div><div id="pisteList" class="piste-list"></div><div class="source-note">Namensverzeichnis: 50 Einträge einschließlich Anfänger-/Bereichseinträgen. Die offizielle Gebietsstatistik zählt 48 Abfahrtspisten (14/15/14/5); die Liste wird deshalb nicht künstlich auf 48 gekürzt. Die Live-Betriebsseite kann abweichende Anlagen-Zähler führen (24 im Gebietsprofil, 25 in der Betriebsansicht); hier wird ausschließlich die offizielle Gebietsprofil-Zahl 24 verwendet.</div></section>
     <section class="card detail-card" id="detailPanel"><span class="tag">Pistendetails</span><div class="detail-name">Wähle eine Piste</div><div class="detail-sub">Klicke links auf eine Piste oder direkt auf eine kartierte Pistenlinie.</div><div class="detail-grid"><div class="detail-metric"><span>Länge</span><b>—</b></div><div class="detail-metric"><span>Höhenunterschied</span><b>—</b></div><div class="detail-metric"><span>Max. Steigung</span><b>—</b></div><div class="detail-metric"><span>Exposition</span><b>—</b></div></div></section>
@@ -178,7 +177,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 
 <details class="diag" id="diag"><summary>Diagnose anzeigen</summary><pre id="diagText"></pre><button class="soft-btn" id="diagCopy" type="button">Diagnose kopieren</button></details>
 <div class="sys"><span id="sysStatus"></span><button class="soft-btn" id="retryBtn" type="button">Daten neu laden</button><a href="https://en.legrandbornand.com/map-ski-area.html" target="_blank" rel="noopener">Offizieller Pistenplan</a><a href="https://www.opensnowmap.org/?lat=45.94&lon=6.43&zoom=12" target="_blank" rel="noopener">OpenSnowMap</a></div>
-<footer class="footer"><span>Grand Bornand, unabhängiges Community-Dashboard</span><span>Daten: OpenStreetMap, Open-Meteo, OpenFreeMap, Mapterhorn Terrain, NASA GIBS. Fotos: Vigorin (CC BY-SA 3.0), Loisirs 74</span></footer>
+<footer class="footer"><span>Grand Bornand, unabhängiges Community-Dashboard</span><span>Daten: OpenStreetMap, Open-Meteo, OpenFreeMap, Mapterhorn Terrain, NASA GIBS. Fotos: Vigorin (CC BY-SA 3.0), Loisirs 74</span> · Wetterbild: DimiTalen, Wikimedia Commons</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -451,7 +450,7 @@ function makeMap(){
        const demUrl='https://tiles.mapterhorn.com/tilejson.json';
        map.addSource('terrain',{type:'raster-dem',url:demUrl,encoding:'terrarium',tileSize:512,attribution:'© Mapterhorn'});
        map.addSource('terrain-shade',{type:'raster-dem',url:demUrl,encoding:'terrarium',tileSize:512,attribution:'© Mapterhorn'});
-       map.setTerrain({source:'terrain',exaggeration:1.75});
+       map.setTerrain({source:'terrain',exaggeration:1.25});
        map.addLayer({id:'hillshade',type:'hillshade',source:'terrain-shade',paint:{'hillshade-exaggeration':0.85,'hillshade-shadow-color':'#526c70','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#9db8bd'}},firstSym);
        diag('3D-Höhenmodell: Mapterhorn DEM eingebunden');
        map.on('sourcedata',e=>{if(e.sourceId==='terrain'&&e.isSourceLoaded)diag('3D-Höhenkacheln: Quelle geladen');});
@@ -521,7 +520,7 @@ function setMapVisual(mode){
 }
 function toggleTerrain(on){
  terrainOn=on;
- [mapA].filter(Boolean).forEach(m=>{try{if(on&&m.getSource("terrain"))m.setTerrain({source:"terrain",exaggeration:1.85});else if(!on)m.setTerrain(null);m.easeTo({pitch:on?64:0,duration:650});}catch(e){}});
+ [mapA].filter(Boolean).forEach(m=>{try{if(on&&m.getSource("terrain"))m.setTerrain({source:"terrain",exaggeration:1.25});else if(!on)m.setTerrain(null);m.easeTo({pitch:on?64:0,duration:650});}catch(e){}});
  if(mapFallbackStarted&&on)updateMapStatus("2D-Fallback aktiv · echtes 3D benötigt WebGL/MapLibre.");
  ["terrainBtn","terrainBtn2"].forEach(id=>$(id)?.classList.toggle("active",on));["flatBtn","flatBtn2"].forEach(id=>$(id)?.classList.toggle("active",!on));
 }
@@ -638,7 +637,7 @@ function wxSvg(code){
 }
 Object.keys(wxCodes).forEach(k=>{wxCodes[k][1]=wxSvg(Number(k));});
 async function getWeather(lat,lon){
- const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,snowfall,cloud_cover,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,sunrise,sunset&forecast_days=16&timezone=Europe%2FParis`;
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,snowfall,cloud_cover,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,sunrise,sunset,sunshine_duration&forecast_days=16&timezone=Europe%2FParis`;
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
  try{const r=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!r.ok)throw Error("Weather "+r.status);const j=await r.json();if(!j||!j.current||!j.daily)throw Error("Wetterantwort unvollständig");cacheSet("gb-wx-"+lat+"-"+lon,{t:Date.now(),data:j});return j;}
  catch(err){diag('Wetter: '+(err.name==='AbortError'?'Zeitüberschreitung':err.message));const c=cacheGet("gb-wx-"+lat+"-"+lon);if(c&&c.data&&c.data.current){const d=c.data;d._cache=c.t;return d;}throw err;}
@@ -650,9 +649,9 @@ function renderCurrent(data,target){
 }
 function renderWeather(data,alt){
  const d=data.daily;const now=data.current;renderCurrent(data,"weatherNow");$("weatherStatus").textContent=`Modellabruf ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} · ${alt} m`;
- $("miniForecast").innerHTML=d.time.slice(0,5).map((day,i)=>{const c=wxCodes[d.weather_code[i]]||["",wxSvg(3)];return `<div class="forecast-day">${new Date(day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"})}<b>${c[1]}</b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</div>`}).join("");
+ $("miniForecast").innerHTML=d.time.slice(0,5).map((day,i)=>{const c=wxCodes[d.weather_code[i]]||["",wxSvg(3)];return `<div class="forecast-day">${new Date(day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"})}<b>${c[1]}</b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°<br><small>☀️ ${d.sunshine_duration?.[i]!=null?(d.sunshine_duration[i]/3600).toFixed(1)+" h":"—"}</small></div>`}).join("");
  $("tempHigh").textContent=weatherData.high?Math.round(weatherData.high.current.temperature_2m)+"°":"—";$("tempMid").textContent=weatherData.mid?Math.round(weatherData.mid.current.temperature_2m)+"°":"—";
- $("forecastTable").innerHTML=`<table class="forecast-table"><thead><tr><th>Tag</th><th>Wetter</th><th>Min / Max</th><th>Schnee</th><th>Niederschlagsrisiko</th><th>Sonnenfenster</th></tr></thead><tbody>${d.time.map((day,i)=>{const c=wxCodes[d.weather_code[i]]||["",wxSvg(3)];return `<tr><td>${new Date(day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})}</td><td>${c[1]} ${c[0]}</td><td>${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}°</td><td>${d.snowfall_sum[i]?.toFixed(1)||"0"} cm</td><td>${d.precipitation_probability_max[i]??"—"}%</td><td>${d.sunrise[i]?.slice(11,16)||"—"}–${d.sunset[i]?.slice(11,16)||"—"}</td></tr>`}).join("")}</tbody></table>`;
+ $("forecastTable").innerHTML=`<table class="forecast-table"><thead><tr><th>Tag</th><th>Wetter</th><th>Min / Max</th><th>Schnee</th><th>Niederschlagsrisiko</th><th>Sonnenstunden</th><th>Sonnenfenster</th></tr></thead><tbody>${d.time.map((day,i)=>{const c=wxCodes[d.weather_code[i]]||["",wxSvg(3)];return `<tr><td>${new Date(day+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})}</td><td>${c[1]} ${c[0]}</td><td>${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}°</td><td>${d.snowfall_sum[i]?.toFixed(1)||"0"} cm</td><td>${d.precipitation_probability_max[i]??"—"}%</td><td>${d.sunshine_duration?.[i]!=null?"☀️ "+(d.sunshine_duration[i]/3600).toFixed(1)+" h":"—"}</td><td>${d.sunrise[i]?.slice(11,16)||"—"}–${d.sunset[i]?.slice(11,16)||"—"}</td></tr>`}).join("")}</tbody></table>`;
 }
 async function initWeather(){
  try{
@@ -724,9 +723,18 @@ function trees(map){
   }
  }
  const out=[];
- for(const {p,s,d} of [...cells.values()].sort((a,b)=>a.d-b.d).slice(0,CAP)){
-  const g=s>1.05?'#1f5c4a':'#2a7258';
-  out.push(block(p,1.6*s,0,4*s,'#6b4a35'),block(p,9*s,3*s,10*s,g,6),block(p,6.4*s,10*s,17*s,g,6,.5),block(p,3.8*s,17*s,23*s,'#e9f4fb',6));
+ for(const {p,s} of [...cells.values()].sort((a,b)=>a.d-b.d).slice(0,2200)){
+  const v=rnd(p[0]*9e3,p[1]*9e3),g=['#1d4a3c','#25594a','#32634f','#3f6b5c'][v*4|0],k=s*.85;
+  out.push(block(p,1.2*k,0,3*k,'#5c4332'),block(p,6.5*k,2.5*k,7*k,g,7,v),block(p,5*k,7*k,11.5*k,g,7,v+.4),block(p,3.3*k,11.5*k,16*k,v>.5?'#dbe8ee':g,7,v),block(p,1.6*k,16*k,20*k,'#eef6fa',5,v));
+ }
+ return out;
+}
+function roofs(map){
+ const out=[];if(!map.getSource('openmaptiles')||map.getZoom()<13)return out;
+ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'building'}).slice(0,1200)){
+  const g=f.geometry,r=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!r)continue;
+  const n=r.length-1,cx=r.slice(0,n).reduce((a,q)=>a+q[0],0)/n,cy=r.slice(0,n).reduce((a,q)=>a+q[1],0)/n,h=f.properties.render_height||6;
+  [[1.15,0,1.2,'#6e4630'],[.85,1.2,2.4,'#f7fbff'],[.5,2.4,3.6,'#f7fbff'],[.2,3.6,4.6,'#e4eef7']].forEach(([m,a,b,c])=>out.push({type:'Feature',properties:{c,b:h+a,h:h+b},geometry:{type:'Polygon',coordinates:[r.map(q=>[cx+(q[0]-cx)*m,cy+(q[1]-cy)*m])]}}));
  }
  return out;
 }
@@ -763,7 +771,9 @@ function start(map){
   if(l.type==='symbol'&&!/place|peak|mountain/.test(l.id+l['source-layer']))hide(l.id);
  }
  ['opensnowmap-overlay','topographic-overlay','buildings-3d'].forEach(hide);
- set('hillshade','hillshade-shadow-color','#5b7fb8');set('hillshade','hillshade-accent-color','#8fb0dc');set('hillshade','hillshade-exaggeration',.7);
+ set('hillshade','hillshade-shadow-color','#5b7fb8');set('hillshade','hillshade-accent-color','#8fb0dc');set('hillshade','hillshade-exaggeration',.6);set('hillshade','hillshade-method','igor');
+ map.addSource('g-cable',{type:'geojson',data:fc([])});map.addLayer({id:'g-cable',type:'line',source:'g-cable',paint:{'line-color':'#3b4650','line-width':1.4}});
+ if(map.getSource('openmaptiles'))map.addLayer({id:'g-peaks',type:'symbol',source:'openmaptiles','source-layer':'mountain_peak',layout:{'text-field':['concat','▲ ',['get','name'],'\n',['to-string',['get','ele']],' m'],'text-font':['Noto Sans Regular'],'text-size':12},paint:{'text-color':'#24384a','text-halo-color':'#fff','text-halo-width':2}});
  const w=a=>['interpolate',['exponential',1.6],['zoom'],11,a,14,a*3.5,16,a*10];
  set('piste-casing','line-color','#d6e8fb');set('piste-casing','line-width',w(5));set('piste-lines','line-width',w(1));set('piste-lines','line-opacity',.85);
  try{map.setSky({'sky-color':'#3f9ef0','horizon-color':'#cfeaff','fog-color':'#e6f3ff','sky-horizon-blend':.6,'horizon-fog-blend':.5,'fog-ground-blend':.6});map.setLight({anchor:'map',position:[1.4,220,40],color:'#fff6e8',intensity:.4});}catch(e){}
@@ -772,11 +782,11 @@ function start(map){
  if(map.getSource('openmaptiles')){
   const h=['coalesce',['get','render_height'],6];
   const house=(id,col,base,top)=>map.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':col,'fill-extrusion-base':base,'fill-extrusion-height':top}},label);
-  house('g-wall','#a8653c',0,h);house('g-roof','#ffffff',h,['+',h,2.5]);
+  house('g-wall','#a8653c',0,h);
  }
- add('g-trees','g-trees');add('g-poles','g-poles');add('g-move','g-move');
+ add('g-trees','g-trees');add('g-roofs','g-roofs');add('g-poles','g-poles');add('g-move','g-move');
  let timer,count=-1;
- const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},250);};
+ const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));map.getSource('g-roofs').setData(fc(roofs(map)));map.getSource('g-cable').setData(fc(lifts.map(l=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l}}))));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},250);};
  map.on('moveend',build);
  map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded&&e.tile)build();});
  setInterval(()=>{if((pisteFeatures||[]).length!==count)build();},3000);
@@ -791,6 +801,53 @@ btn.style.cssText='position:absolute;left:12px;bottom:40px;z-index:20;padding:10
 btn.onclick=()=>{try{localStorage.setItem('gb-game',on?'0':'1');}catch(e){}location.reload();};
 const stage=document.getElementById('mapStage');if(stage)stage.appendChild(btn);
 if(on){const wait=setInterval(()=>{if(mapLoaded&&mapInstance&&mapInstance.getLayer('piste-lines')){clearInterval(wait);try{start(mapInstance);}catch(e){diag('Spielwelt: '+e.message);}}},300);}
+})();
+</script>
+<style>
+.weather-card:has(#weatherNow),#weather .wide-card:has(#forecastTable){background:linear-gradient(rgba(8,28,48,.55),rgba(8,28,48,.78)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Cha%C3%AEne%20des%20Aravis%20from%20Chalet%20des%20Biollaires%2C%20Morillon%2C%202014.jpg?width=1600") center/cover!important;color:#fff}
+.weather-card:has(#weatherNow) *,#weather .wide-card:has(#forecastTable) :not(button){color:#fff!important}
+.weather-card:has(#weatherNow) button.active{color:#123!important}
+.weather-card:has(#weatherNow) .weather-stat{background:rgba(255,255,255,.14)!important}
+#forecastTable{overflow-x:auto}
+#mapStage.gb-full{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:99999!important}
+#gbFull{position:absolute;right:10px;bottom:40px;z-index:20;padding:10px 14px;border:0;border-radius:12px;background:#10273d;color:#fff;font:600 13px system-ui}
+#gbModels{margin-top:8px;overflow-x:auto}#gbModels table{width:100%;border-collapse:collapse;white-space:nowrap}#gbModels td,#gbModels th{padding:7px 8px;text-align:left;border-bottom:1px solid rgba(128,128,128,.25)}
+#gbModels button{margin:0 6px 8px 0;padding:8px 12px;border-radius:10px;border:1px solid #6a8296;background:none;color:inherit}#gbModels button[aria-pressed=true]{background:#1e6fd9;color:#fff}
+</style>
+<script>
+(function(){
+const stage=document.getElementById('mapStage');
+const btn=document.createElement('button');btn.id='gbFull';btn.type='button';btn.textContent='⛶ Vollbild';stage.appendChild(btn);
+const resize=()=>setTimeout(()=>{try{mapInstance&&mapInstance.resize();leafletMaps.forEach(x=>x.map.invalidateSize());}catch(e){}},300);
+const state=()=>{const on=document.fullscreenElement===stage||stage.classList.contains('gb-full');btn.textContent=on?'✕ Schließen':'⛶ Vollbild';resize();};
+btn.onclick=async()=>{
+ if(document.fullscreenElement){await document.exitFullscreen();return;}
+ if(stage.classList.contains('gb-full')){stage.classList.remove('gb-full');state();return;}
+ try{await stage.requestFullscreen();try{await screen.orientation.lock('landscape');}catch(e){}}catch(e){stage.classList.add('gb-full');state();}
+};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation.unlock();}catch(e){}}state();});
+
+const table=document.getElementById('forecastTable');if(!table)return;
+const card=document.createElement('div');card.className='card wide-card';
+card.innerHTML='<h3 class="panel-title">Wettermodelle im Vergleich (2.100 m)</h3><div id="gbModels">Wird geladen …</div>';
+table.closest('.card').after(card);
+const M={mean:'Mittel',meteofrance_seamless:'Météo-France',icon_seamless:'DWD ICON',ecmwf_ifs025:'ECMWF',gfs_seamless:'NOAA GFS'},keys=Object.keys(M).slice(1);
+let d,sel='mean';
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!a.length)return null;const i=(a.length-1)/2;return(a[Math.floor(i)]+a[Math.ceil(i)])/2;};
+const val=(f,i,m)=>m==='mean'?med(keys.map(k=>d[f+'_'+k]?.[i])):d[f+'_'+m]?.[i];
+const n=(x,u,dec=0)=>x==null?'—':x.toFixed(dec)+u;
+function draw(){
+ const box=document.getElementById('gbModels');
+ box.innerHTML=Object.entries(M).map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${k===sel}">${l}</button>`).join('')+'<table><tr><th>Tag</th><th>Wetter</th><th>Min / Max</th><th>Schnee</th><th>Sonne</th>'+(sel==='mean'?'<th>Einigkeit</th>':'')+'</tr>'+d.time.map((t,i)=>{
+  let code=val('weather_code',i,sel);if(code!=null&&sel==='mean'){const a=keys.map(k=>d['weather_code_'+k]?.[i]).filter(x=>x!=null).sort((x,y)=>x-y);code=a[a.length>>1];}
+  const w=wxCodes[code],t2=keys.map(k=>d['temperature_2m_max_'+k]?.[i]).filter(x=>x!=null),sp=Math.max(...t2)-Math.min(...t2);
+  return `<tr><td>${new Date(t+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</td><td>${w?w[0]:'—'}</td><td>${n(val('temperature_2m_min',i,sel),'°')} / ${n(val('temperature_2m_max',i,sel),'°')}</td><td>${n(val('snowfall_sum',i,sel),' cm',1)}</td><td>${n(val('sunshine_duration',i,sel)==null?null:val('sunshine_duration',i,sel)/3600,' h',1)}</td>${sel==='mean'?`<td>${t2.length<2?'nur 1 Modell':sp<=2?'hoch':sp<=4?'mittel':'niedrig'}</td>`:''}</tr>`;}).join('')+'</table><small>— bedeutet: Dieses Modell liefert für den Tag keinen Wert. Alle Modelle werden über Open-Meteo abgerufen.</small>';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=b.dataset.m;draw();});
+}
+(async function load(){
+ try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=45.958&longitude=6.445&elevation=2100&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,sunshine_duration&forecast_days=7&timezone=Europe%2FParis&models='+keys.join(','));if(!r.ok)throw 0;d=(await r.json()).daily;draw();}
+ catch(e){document.getElementById('gbModels').textContent='Modellvergleich nicht erreichbar. Neuer Versuch in 1 Minute.';setTimeout(load,60000);}
+})();
 })();
 </script>
 </body></html>
