@@ -603,7 +603,7 @@ async function loadOSMPistes(){
   // One network request is shared, but every map applies the result independently.
   if(!osmLoadPromise){
     osmLoadPromise=(async()=>{
-      const bbox='(45.90,6.36,45.99,6.50)';
+      const bbox='(45.90,6.36,46.01,6.55)';
       const q=`[out:json][timeout:45];(
         way["piste:type"="downhill"]${bbox};
         relation["piste:type"="downhill"]${bbox};
@@ -781,7 +781,8 @@ function along(c,step){const out=[];let rest=step/2;for(let i=1;i<c.length;i++){
 function query(map,layer,cls){if(!map.getSource('openmaptiles'))return[];return map.querySourceFeatures('openmaptiles',{sourceLayer:layer,filter:['==',['get','class'],cls]});}
 const COL={novice:'#2fbf5f',easy:'#1e8ff0',intermediate:'#f0453a',advanced:'#20252c'};
 let lifts=[],runs=[],hdLifts=[],hdAsked=false;
-const inGB=p=>p[0]>6.40&&p[0]<6.51&&p[1]>45.925&&p[1]<46.0;
+const inLifts=p=>p[0]>6.40&&p[0]<6.55&&p[1]>45.855&&p[1]<46.01;
+const inGB=p=>p[0]>6.40&&p[0]<6.55&&p[1]>45.925&&p[1]<46.01;
 const poly=(c,pts,b,h)=>({type:'Feature',properties:{c,b,h},geometry:{type:'Polygon',coordinates:[pts]}});
 function rect(p,u,len,wid,b,h,c){const q=(a,s)=>[p[0]+(u[0]*a-u[1]*s)/KX,p[1]+(u[1]*a+u[0]*s)/KY];return poly(c,[q(-len/2,-wid/2),q(len/2,-wid/2),q(len/2,wid/2),q(-len/2,wid/2),q(-len/2,-wid/2)],b,h);}
 const unit=(a,b)=>{const x=(b[0]-a[0])*KX,y=(b[1]-a[1])*KY,d=Math.hypot(x,y)||1;return[x/d,y/d];};
@@ -827,7 +828,7 @@ function hdLift(out,x){
   for(let j=0;j<k;j++){const t=(j+.5)/k,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];for(const m of drag?[0]:[-3.6,3.6])out.push(rect(side(p,u,m),u,d/k+.3,.35,top+.9,top+1.25,'#232c34'));}}
  const e=x.l.length-1;if(!drag){station(out,x.l[0],unit(x.l[0],x.l[1]));station(out,x.l[e],unit(x.l[e-1],x.l[e]));}
 }
-function loadLifts(done){if(hdAsked)return;hdAsked=true;overpassData('[out:json][timeout:30];way["aerialway"](45.925,6.40,46.0,6.51);out body geom;').then(g=>{hdLifts=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1&&!/station|pylon|zip|goods/.test(e.tags.aerialway)).map(e=>({l:e.geometry.map(q=>[q.lon,q.lat]),t:e.tags.aerialway,hd:true}));done();}).catch(e=>{hdAsked=false;diag('HD-Lifte: '+e.message);});}
+function loadLifts(done){if(hdAsked)return;hdAsked=true;overpassData('[out:json][timeout:30];way["aerialway"](45.855,6.40,46.01,6.55);out body geom;').then(g=>{hdLifts=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1&&!/station|pylon|zip|goods/.test(e.tags.aerialway)).map(e=>({l:e.geometry.map(q=>[q.lon,q.lat]),t:e.tags.aerialway,hd:true}));done();}).catch(e=>{hdAsked=false;diag('HD-Lifte: '+e.message);});}
 
 function trees(map){
  const z=map.getZoom();if(z<12)return[];
@@ -871,8 +872,8 @@ function fixedTrees(map,done){
  const show=pts=>{const out=[];for(const [x,y] of pts){const p=[x,y],v=rnd(x*9e3,y*9e3),k=.65+v*.5,g=['#1d4a3c','#25594a','#32634f','#3f6b5c'][v*4|0];
    out.push(block(p,6.5*k,2*k,7*k,g,6,v),block(p,5*k,7*k,11.5*k,g,6,v+.4),block(p,3.3*k,11.5*k,16*k,v>.5?'#dbe8ee':g,6,v),block(p,1.6*k,16*k,20*k,'#eef6fa',5,v));}
   map.getSource('g-trees-gb').setData(fc(out));gbFixed=true;done();};
- try{const c=JSON.parse(localStorage.getItem('gb-trees1'));if(c&&c.length){show(c);return;}}catch(e){}
- const bb='(45.925,6.40,46.0,6.51)';
+ try{const c=JSON.parse(localStorage.getItem('gb-trees2'));if(c&&c.length){show(c);return;}}catch(e){}
+ const bb='(45.925,6.40,46.01,6.55)';
  overpassData('[out:json][timeout:60];(way["natural"="wood"]'+bb+';way["landuse"="forest"]'+bb+';relation["natural"="wood"]'+bb+';relation["landuse"="forest"]'+bb+';);out geom;').then(res=>{
   const found=new Map();
   for(const e of res.data.elements||[]){
@@ -881,15 +882,15 @@ function fixedTrees(map,done){
    if(!seg.length)continue;
    let y0=90,y1=-90;for(const q of seg){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
    // Zeile für Zeile: Schnittpunkte mit dem Waldrand paarweise füllen
-   for(let j=Math.ceil(Math.max(y0,45.925)*KY/36);j<=Math.min(y1,46)*KY/36;j++){
+   for(let j=Math.ceil(Math.max(y0,45.925)*KY/36);j<=Math.min(y1,46.01)*KY/36;j++){
     const y=j*36/KY,xs=seg.filter(q=>(q[1]>y)!==(q[3]>y)).map(q=>q[0]+(q[2]-q[0])*(y-q[1])/(q[3]-q[1])).sort((a,b)=>a-b);
-    for(let k=0;k+1<xs.length;k+=2)for(let i=Math.ceil(Math.max(xs[k],6.40)*KX/36);i<=Math.min(xs[k+1],6.51)*KX/36;i++)
+    for(let k=0;k+1<xs.length;k+=2)for(let i=Math.ceil(Math.max(xs[k],6.40)*KX/36);i<=Math.min(xs[k+1],6.55)*KX/36;i++)
      found.set(i+':'+j,[+((i+rnd(i,j)*.7)*36/KX).toFixed(5),+((j+rnd(j,i)*.7)*36/KY).toFixed(5)]);
    }
   }
   let pts=[...found.values()];if(pts.length>9000){const step=pts.length/9000;pts=Array.from({length:9000},(_,i)=>pts[i*step|0]);}
   if(!pts.length)return;
-  try{localStorage.setItem('gb-trees1',JSON.stringify(pts));}catch(e){}
+  try{localStorage.setItem('gb-trees2',JSON.stringify(pts));}catch(e){}
   show(pts);
  }).catch(e=>{gbAsked=false;diag('Fester Wald: '+e.message);});
 }
@@ -904,11 +905,11 @@ function fixedHouses(map,done){
   [...list].sort((a,b)=>n[cell(b[0])]-n[cell(a[0])]).forEach(([r,h],i)=>{chalet(far,r,h,false);chalet(near,r,h,i<600);});
   map.getSource('g-houses-far').setData(fc(far));map.getSource('g-houses-near').setData(fc(near));gbHouses=true;done();
  };
- try{const c=JSON.parse(localStorage.getItem('gb-houses1'));if(c&&c.length){show(c);return;}}catch(e){}
- overpassData('[out:json][timeout:60];way["building"](45.925,6.40,46.0,6.51);out body geom;').then(res=>{
+ try{const c=JSON.parse(localStorage.getItem('gb-houses2'));if(c&&c.length){show(c);return;}}catch(e){}
+ overpassData('[out:json][timeout:60];way["building"](45.925,6.40,46.01,6.55);out body geom;').then(res=>{
   const list=(res.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>3).slice(0,3000).map(e=>[e.geometry.map(q=>[+q.lon.toFixed(5),+q.lat.toFixed(5)]),Math.min(18,parseFloat(e.tags?.height)||parseFloat(e.tags?.['building:levels'])*3||6)]);
   if(!list.length)return;
-  try{localStorage.setItem('gb-houses1',JSON.stringify(list));}catch(e){}
+  try{localStorage.setItem('gb-houses2',JSON.stringify(list));}catch(e){}
   show(list);
  }).catch(e=>{housesAsked=false;diag('Feste Häuser: '+e.message);});
 }
@@ -916,9 +917,9 @@ function furniture(map){
  const out=[],seen=new Set();lifts=[];runs=[];
  for(const f of query(map,'transportation','aerialway')){
   const g=f.geometry,lines=g.type==='LineString'?[g.coordinates]:g.coordinates;
-  for(const l of lines){if(hdLifts.length&&inGB(l[0]))continue;lifts.push({l,t:''});for(const p of along(l,90)){const k=p[0].toFixed(4)+p[1].toFixed(4);if(!seen.has(k)){seen.add(k);out.push(block(p,1.4,0,18,'#56646e'),block(p,4,18,19.5,'#39444d'));}}}
+  for(const l of lines){if(hdLifts.length&&inLifts(l[0]))continue;lifts.push({l,t:''});for(const p of along(l,90)){const k=p[0].toFixed(4)+p[1].toFixed(4);if(!seen.has(k)){seen.add(k);out.push(block(p,1.4,0,18,'#56646e'),block(p,4,18,19.5,'#39444d'));}}}
  }
- for(const x of hdLifts){lifts.unshift(x);hdLift(out,x);}
+ for(const x of hdLifts)lifts.unshift(x);
  for(const f of (pisteFeatures||[])){
   const l=f.geometry.coordinates,col=COL[f.properties.difficulty]||'#557a90';
   for(const p of along(l,70))out.push(block(p,1.5,0,9,col));
@@ -931,7 +932,7 @@ function movers(t){
  const out=[];
  const pos=(l,m)=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY);if(m<=d){const u=d?m/d:0;return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];}m-=d;}return l[l.length-1];};
  const len=l=>l.reduce((s,b,i)=>i?s+Math.hypot((b[0]-l[i-1][0])*KX,(b[1]-l[i-1][1])*KY):0,0);
- lifts.slice(0,40).forEach(x=>{const l=x.l,L=len(l);if(!x.hd){for(let m=(t*6)%160;m<L;m+=160)out.push(block(pos(l,m),4,11,17,'#e8382f'));return;}
+ lifts.filter(x=>Math.abs(x.l[0][0]-mapInstance.getCenter().lng)<.035&&Math.abs(x.l[0][1]-mapInstance.getCenter().lat)<.025).slice(0,30).forEach(x=>{const l=x.l,L=len(l);if(!x.hd){for(let m=(t*6)%160;m<L;m+=160)out.push(block(pos(l,m),4,11,17,'#e8382f'));return;}
   if(isDrag(x.t))return;
   for(const dir of [1,-1])for(let m=(t*5)%130;m<L;m+=130){const at=dir>0?m:L-m,p0=pos(l,at),u=unit(p0,pos(l,Math.min(L,at+4))),p=side(p0,u,3.6*dir);
    if(isCab(x.t))out.push(rect(p,u,.5,.5,16,20,'#2a333b'),rect(p,u,4.2,3,12.4,13.6,'#d8322a'),rect(p,u,4.3,3.1,13.6,15.2,'#1f3b52'),rect(p,u,4.2,3,15.2,16,'#f4f7fa'));
@@ -962,10 +963,10 @@ function start(map){
   const house=(id,col,base,top)=>map.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':col,'fill-extrusion-base':base,'fill-extrusion-height':top}},label);
   house('g-wall','#a8653c',0,h);
  }
- add('g-trees','g-trees');add('g-trees-gb','g-trees-gb',{minzoom:12});add('g-roofs','g-roofs');add('g-houses-far','g-houses-far',{minzoom:13,maxzoom:14.5});add('g-houses-near','g-houses-near',{minzoom:14.5});add('g-poles','g-poles');add('g-move','g-move');
+ add('g-trees','g-trees');add('g-trees-gb','g-trees-gb',{minzoom:12});add('g-roofs','g-roofs');add('g-houses-far','g-houses-far',{minzoom:13,maxzoom:14.5});add('g-houses-near','g-houses-near',{minzoom:14.5});add('g-poles','g-poles');add('g-lifts','g-lifts',{minzoom:12});add('g-move','g-move');
  let timer,count=-1,last='';map.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{if(map.isMoving())return;const c=map.getCenter(),key=[Math.round(c.lng*150),Math.round(c.lat*200),Math.round(map.getZoom()*2),(pisteFeatures||[]).length,query(map,'landcover','wood').length,hdLifts.length].join();if(key===last)return;last=key;map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));map.getSource('g-roofs').setData(fc(roofs(map)));map.getSource('g-cable').setData(fc(lifts.map(x=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:x.l}}))));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},600);};
- map.on('moveend',build);loadLifts(build);setTimeout(()=>fixedTrees(map,()=>{last='';build();}),2500);setTimeout(()=>fixedHouses(map,()=>{last='';build();}),7000);
+ map.on('moveend',build);loadLifts(()=>{const parts=[];hdLifts.forEach(x=>hdLift(parts,x));map.getSource('g-lifts').setData(fc(parts));last='';build();});setTimeout(()=>fixedTrees(map,()=>{last='';build();}),2500);setTimeout(()=>fixedHouses(map,()=>{last='';build();}),7000);
  map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded&&e.tile)build();});
  setInterval(()=>{if((pisteFeatures||[]).length!==count)build();},3000);
  build();
@@ -1098,6 +1099,46 @@ const wait=setInterval(()=>{const map=mapInstance;if(!map||!mapLoaded||!map.getL
   const all=h.layer.id==='lc-lines'?lc:pisteFeatures,f=all.find(x=>x.properties.name===h.properties.name&&x.properties._length===h.properties._length)||all.find(x=>x.properties.name===h.properties.name);if(f)window.gbCard(f);});
  setTimeout(()=>{loadLC();onMap();},5000);
 },400);
+})();
+</script>
+<script>
+(function(){
+const KY=111320,KX=77400,DIR=[-.82,.57]; // Sonne im Südosten, Schatten nach Nordwesten
+let on=true;try{on=localStorage.getItem('gb-sun')!=='0';}catch(e){}
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const x=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const half=q=>{const h=[];for(const v of q){while(h.length>1&&x(h[h.length-2],h[h.length-1],v)<=0)h.pop();h.push(v);}h.pop();return h;};
+ const h=half(p).concat(half(p.slice().reverse()));h.push(h[0]);return h;}
+const cast=(ring,len)=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[hull(ring.concat(ring.map(q=>[q[0]+DIR[0]*len/KX,q[1]+DIR[1]*len/KY])))]}});
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return[];}};
+function shadows(){
+ const out=[];
+ for(const [r,h] of read('gb-houses2'))out.push(cast(r,(h+4)*2.5));
+ for(const [x,y] of read('gb-trees2'))out.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[x-5/KX,y-3/KY],[x+DIR[0]*48/KX,y+DIR[1]*48/KY],[x+3/KX,y+5/KY],[x-5/KX,y-3/KY]]]}});
+ return out;
+}
+const btn=document.createElement('button');btn.type='button';
+btn.style.cssText='position:absolute;left:10px;bottom:92px;z-index:20;padding:10px 14px;border:0;border-radius:12px;background:#d9622b;color:#fff;font:600 13px system-ui';
+const wait=setInterval(()=>{
+ const map=window.__gbMap||(typeof mapInstance!=='undefined'?mapInstance:null);
+ if(!map||!mapLoaded||!map.getLayer('g-trees'))return;clearInterval(wait);
+ const props=[['hillshade','hillshade-illumination-direction',125],['hillshade','hillshade-illumination-anchor','map'],['hillshade','hillshade-shadow-color','#47519a'],['hillshade','hillshade-highlight-color','#ffcfa3'],['hillshade','hillshade-accent-color','#8d86c4'],['hillshade','hillshade-exaggeration',.9]];
+ for(const l of map.getStyle().layers)if(l.type==='background')props.push([l.id,'background-color','#fbeee8']);
+ const before={};for(const [id,k] of props)try{if(map.getLayer(id))before[id+k]=map.getPaintProperty(id,k);}catch(e){}
+ map.addSource('g-shadow',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'g-shadow',type:'fill',source:'g-shadow',minzoom:13,paint:{'fill-color':'#2c3674','fill-opacity':.26}},map.getLayer('g-wall')?'g-wall':'g-trees');
+ function apply(){
+  for(const [id,k,v] of props)try{if(map.getLayer(id))map.setPaintProperty(id,k,on?v:before[id+k]);}catch(e){}
+  try{map.setSky(on?{'sky-color':'#6f8fd0','horizon-color':'#ffae7a','fog-color':'#ffd6c2','sky-horizon-blend':.85,'horizon-fog-blend':.6,'fog-ground-blend':.55}:{'sky-color':'#3f9ef0','horizon-color':'#cfeaff','fog-color':'#e6f3ff','sky-horizon-blend':.6,'horizon-fog-blend':.5,'fog-ground-blend':.6});
+   map.setLight(on?{anchor:'map',position:[1.5,125,78],color:'#ffb574',intensity:.62}:{anchor:'map',position:[1.4,220,40],color:'#fff6e8',intensity:.4});}catch(e){diag('Sonne: '+e.message);}
+  map.setLayoutProperty('g-shadow','visibility',on?'visible':'none');btn.textContent=on?'☀️ Tageslicht':'🌅 Sonnenaufgang';
+ }
+ apply();
+ btn.onclick=()=>{on=!on;try{localStorage.setItem('gb-sun',on?'1':'0');}catch(e){}apply();};
+ document.getElementById('mapStage').appendChild(btn);
+ // Schatten erst, wenn die festen Häuser und Bäume geladen sind
+ let last=-1;const fill=()=>{const n=read('gb-houses2').length+read('gb-trees2').length;if(n!==last){last=n;map.getSource('g-shadow').setData({type:'FeatureCollection',features:shadows()});}};
+ fill();const t=setInterval(fill,5000);setTimeout(()=>clearInterval(t),90000);
+},600);
 })();
 </script>
 </body></html>
