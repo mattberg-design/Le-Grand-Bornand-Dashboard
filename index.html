@@ -170,6 +170,13 @@ body:has(#overview:not(.active)) .hero{display:none}
 </style>
 <style>.weather-switch button{white-space:nowrap}.weather-card .weather-switch{flex-shrink:0}#pistes::before,#weather::before{margin-top:14px}</style>
 <style>.map-overlay,.map-overlay *{color:var(--ink)!important}:root[data-theme="dark"] .map-overlay{background:#112334!important}.card.list-card>:first-child{padding-top:14px}</style>
+<style>
+:root:not([data-theme="dark"]) .topbar{background:#fff!important;border-bottom:1px solid var(--line)!important}
+:root:not([data-theme="dark"]) .topbar :is(.brandname,.nav button,.clock){color:#0f2233!important}
+:root:not([data-theme="dark"]) .topbar .brandname{border-left:5px solid #f26a1b;padding-left:10px}
+.hero{border-radius:8px!important;height:clamp(220px,38vh,360px)!important;min-height:0!important}
+.hero h1{font-size:clamp(40px,8vw,68px)!important}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -522,7 +529,7 @@ function makeMap(){
      try{if(map.setSky)map.setSky({'sky-color':'#66aee0','horizon-color':'#c5dfef','fog-color':'#dceaf0','sky-horizon-blend':0.36,'horizon-fog-blend':0.7,'fog-ground-blend':0.12});}catch(e){}
      try{map.addSource('pistes',{type:'geojson',data:pisteGeoJSON||{type:'FeatureCollection',features:[]}});
      map.addLayer({id:'piste-lines',type:'line',source:'pistes',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','difficulty'],'novice','#63a783','easy','#5b9ecb','intermediate','#d17a57','advanced','#555d65','#7c9cac'],'line-width':['interpolate',['linear'],['zoom'],10,2.4,14,5.8],'line-opacity':1,'line-blur':0}});
-     map.on('click','piste-lines',e=>{const f=e.features?.[0];if(f)selectPiste(f.properties?.name||'Unbenannte Piste');});
+     
      map.on('mouseenter','piste-lines',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','piste-lines',()=>map.getCanvas().style.cursor='');
      if(pisteGeoJSON)map.getSource('pistes').setData(pisteGeoJSON);}catch(pe){console.error('Pistenlayer:',pe);}
      try{applyMapTheme(map);}catch(e){console.error(e);}
@@ -558,7 +565,7 @@ function makeLeafletMap(containerId){
  const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,opacity:.34,attribution:'© OpenTopoMap · © OpenStreetMap contributors'}).addTo(map);
  const pisteTiles=L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,opacity:.82,attribution:'© OpenStreetMap contributors · OpenSnowMap CC-BY-SA'}).addTo(map);
  map._alpineLayers={streets,satellite,topo,pisteTiles};
- const layer=L.geoJSON(null,{style:f=>({color:({novice:'#63a783',easy:'#5b9ecb',intermediate:'#d17a57',advanced:'#555d65'}[f.properties?.difficulty]||'#7c9cac'),weight:5,opacity:.95}),onEachFeature:(f,l)=>{const n=f.properties?.name||'Unbenannte Piste';l.bindTooltip(n);l.on('click',()=>selectPiste(n));}}).addTo(map);
+ const layer=L.geoJSON(null,{style:f=>({color:({novice:'#63a783',easy:'#5b9ecb',intermediate:'#d17a57',advanced:'#555d65'}[f.properties?.difficulty]||'#7c9cac'),weight:5,opacity:.95}),onEachFeature:(f,l)=>{const n=f.properties?.name||'Unbenannte Piste';l.bindTooltip(n);l.on('click',()=>window.gbCard&&window.gbCard(f));}}).addTo(map);
  const entry={map,layer};leafletMaps.push(entry);if(pisteGeoJSON)layer.addData(pisteGeoJSON);return entry;
 }
 function startFallbackMaps(){activateFallback('Interaktive 2D-Karte aktiv · 3D in dieser Vorschau nicht verfügbar.');}
@@ -764,7 +771,34 @@ function inside(p,poly){let r=false;for(const q of poly)for(let i=0,j=q.length-1
 function along(c,step){const out=[];let rest=step/2;for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],d=Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY);while(rest<=d){const t=rest/d;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);rest+=step;}rest-=d;}return out;}
 function query(map,layer,cls){if(!map.getSource('openmaptiles'))return[];return map.querySourceFeatures('openmaptiles',{sourceLayer:layer,filter:['==',['get','class'],cls]});}
 const COL={novice:'#2fbf5f',easy:'#1e8ff0',intermediate:'#f0453a',advanced:'#20252c'};
-let lifts=[],runs=[];
+let lifts=[],runs=[],hdLifts=[],hdAsked=false;
+const inGB=p=>p[0]>6.40&&p[0]<6.51&&p[1]>45.925&&p[1]<46.0;
+const poly=(c,pts,b,h)=>({type:'Feature',properties:{c,b,h},geometry:{type:'Polygon',coordinates:[pts]}});
+function rect(p,u,len,wid,b,h,c){const q=(a,s)=>[p[0]+(u[0]*a-u[1]*s)/KX,p[1]+(u[1]*a+u[0]*s)/KY];return poly(c,[q(-len/2,-wid/2),q(len/2,-wid/2),q(len/2,wid/2),q(-len/2,wid/2),q(-len/2,-wid/2)],b,h);}
+const unit=(a,b)=>{const x=(b[0]-a[0])*KX,y=(b[1]-a[1])*KY,d=Math.hypot(x,y)||1;return[x/d,y/d];};
+const side=(p,u,m)=>[p[0]-u[1]*m/KX,p[1]+u[0]*m/KY];
+const isDrag=t=>/drag|t-bar|j-bar|platter|tow|carpet/.test(t),isCab=t=>/gondola|cable_car|mixed/.test(t);
+function chalet(out,r,h){
+ const n=r.length-1,cx=r.slice(0,n).reduce((a,q)=>a+q[0],0)/n,cy=r.slice(0,n).reduce((a,q)=>a+q[1],0)/n;
+ const sc=m=>r.map(q=>[cx+(q[0]-cx)*m,cy+(q[1]-cy)*m]);
+ out.push(poly('#9d978e',sc(1.07),0,1.6),poly('#4c3020',sc(1.15),3,3.4),poly('#5a3826',sc(1.34),h,h+.45));
+ [1.28,1.04,.8,.56,.34,.12].forEach((m,i)=>out.push(poly(i%2?'#eaf2fa':'#f8fbff',sc(m),h+.45+i*.65,h+1.1+i*.65)));
+ const k=[cx+(r[0][0]-cx)*.4,cy+(r[0][1]-cy)*.4];out.push(block(k,.7,h+1,h+5.6,'#7d736a'),block(k,.9,h+5.6,h+6,'#3d3a37'));
+ for(let i=0;i<Math.min(n,4);i++){const a=r[i],b=r[i+1];if(Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY)<5)continue;const u=unit(a,b);
+  for(const t of [.28,.72]){const p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];out.push(rect(p,u,1.5,.7,1.9,2.9,'#243f5a'),rect(p,u,1.5,.7,4,5,'#f2c56b'));}}
+}
+function station(out,p,u){out.push(rect(p,u,17,12,0,1.5,'#8f8a82'),rect(p,u,16,11,1.5,5,'#7b5138'),rect(p,u,16.4,11.4,5,7.4,'#35607f'),rect(p,u,19,14,7.4,8.2,'#3f4c57'),rect(p,u,17,11,8.2,9,'#f4f9ff'),rect(p,u,13,6,9,9.8,'#ffffff'));}
+function hdLift(out,x){
+ const drag=isDrag(x.t),top=drag?8:19;
+ for(const p of along(x.l,70)){let u=[1,0],best=1e9;for(let i=1;i<x.l.length;i++){const d=Math.hypot((x.l[i][0]+x.l[i-1][0])/2-p[0],(x.l[i][1]+x.l[i-1][1])/2-p[1]);if(d<best){best=d;u=unit(x.l[i-1],x.l[i]);}}
+  out.push(block(p,drag?1.2:2.4,0,1.4,'#a39e96',6),block(p,drag?.6:1.1,1.4,top,'#75838e',8),rect(p,u,1.4,drag?4:9,top-.4,top+.4,'#3a454e'));
+  if(!drag)for(const m of [-3.6,3.6])out.push(rect(side(p,u,m),u,3.2,.7,top+.4,top+1,'#f0b429'));
+ }
+ for(let i=1;i<x.l.length;i++){const a=x.l[i-1],b=x.l[i],u=unit(a,b),d=Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY),k=Math.max(1,Math.ceil(d/16));
+  for(let j=0;j<k;j++){const t=(j+.5)/k,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];for(const m of drag?[0]:[-3.6,3.6])out.push(rect(side(p,u,m),u,d/k+.3,.35,top+.9,top+1.25,'#232c34'));}}
+ const e=x.l.length-1;if(!drag){station(out,x.l[0],unit(x.l[0],x.l[1]));station(out,x.l[e],unit(x.l[e-1],x.l[e]));}
+}
+function loadLifts(done){if(hdAsked)return;hdAsked=true;overpassData('[out:json][timeout:30];way["aerialway"](45.925,6.40,46.0,6.51);out body geom;').then(g=>{hdLifts=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1&&!/station|pylon|zip|goods/.test(e.tags.aerialway)).map(e=>({l:e.geometry.map(q=>[q.lon,q.lat]),t:e.tags.aerialway,hd:true}));done();}).catch(e=>{hdAsked=false;diag('HD-Lifte: '+e.message);});}
 
 function trees(map){
  const z=map.getZoom();if(z<12)return[];
@@ -789,20 +823,25 @@ function trees(map){
  return out;
 }
 function roofs(map){
- const out=[];if(!map.getSource('openmaptiles')||map.getZoom()<13)return out;
- for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'building'}).slice(0,1200)){
-  const g=f.geometry,r=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!r)continue;
-  const n=r.length-1,cx=r.slice(0,n).reduce((a,q)=>a+q[0],0)/n,cy=r.slice(0,n).reduce((a,q)=>a+q[1],0)/n,h=f.properties.render_height||6;
-  [[1.15,0,1.2,'#6e4630'],[.85,1.2,2.4,'#f7fbff'],[.5,2.4,3.6,'#f7fbff'],[.2,3.6,4.6,'#e4eef7']].forEach(([m,a,b,c])=>out.push({type:'Feature',properties:{c,b:h+a,h:h+b},geometry:{type:'Polygon',coordinates:[r.map(q=>[cx+(q[0]-cx)*m,cy+(q[1]-cy)*m])]}}));
+ const out=[],hd=[],seen=new Set(),c=map.getCenter();if(!map.getSource('openmaptiles')||map.getZoom()<13)return out;
+ for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
+  const g=f.geometry,r=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!r||r.length<4)continue;
+  const k=r[0][0].toFixed(5)+r[0][1].toFixed(5);if(seen.has(k))continue;seen.add(k);
+  const h=f.properties.render_height||6;
+  if(inGB(r[0]))hd.push({r,h,d:Math.hypot(r[0][0]-c.lng,(r[0][1]-c.lat)*1.4)});
+  else if(out.length<2400){const n=r.length-1,cx=r.slice(0,n).reduce((a,q)=>a+q[0],0)/n,cy=r.slice(0,n).reduce((a,q)=>a+q[1],0)/n;
+   [[1.15,0,1.2,'#6e4630'],[.85,1.2,2.4,'#f7fbff'],[.4,2.4,3.8,'#f7fbff']].forEach(([m,a,b,col])=>out.push(poly(col,r.map(q=>[cx+(q[0]-cx)*m,cy+(q[1]-cy)*m]),h+a,h+b)));}
  }
+ hd.sort((a,b)=>a.d-b.d).slice(0,320).forEach(x=>chalet(out,x.r,x.h));
  return out;
 }
 function furniture(map){
  const out=[],seen=new Set();lifts=[];runs=[];
  for(const f of query(map,'transportation','aerialway')){
   const g=f.geometry,lines=g.type==='LineString'?[g.coordinates]:g.coordinates;
-  for(const l of lines){lifts.push(l);for(const p of along(l,90)){const k=p[0].toFixed(4)+p[1].toFixed(4);if(!seen.has(k)){seen.add(k);out.push(block(p,1.4,0,18,'#56646e'),block(p,4,18,19.5,'#39444d'));}}}
+  for(const l of lines){if(hdLifts.length&&inGB(l[0]))continue;lifts.push({l,t:''});for(const p of along(l,90)){const k=p[0].toFixed(4)+p[1].toFixed(4);if(!seen.has(k)){seen.add(k);out.push(block(p,1.4,0,18,'#56646e'),block(p,4,18,19.5,'#39444d'));}}}
  }
+ for(const x of hdLifts){lifts.unshift(x);hdLift(out,x);}
  for(const f of (pisteFeatures||[])){
   const l=f.geometry.coordinates,col=COL[f.properties.difficulty]||'#557a90';
   for(const p of along(l,70))out.push(block(p,1.5,0,9,col));
@@ -815,7 +854,12 @@ function movers(t){
  const out=[];
  const pos=(l,m)=>{for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY);if(m<=d){const u=d?m/d:0;return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];}m-=d;}return l[l.length-1];};
  const len=l=>l.reduce((s,b,i)=>i?s+Math.hypot((b[0]-l[i-1][0])*KX,(b[1]-l[i-1][1])*KY):0,0);
- lifts.slice(0,40).forEach(l=>{const L=len(l);for(let m=(t*6)%160;m<L;m+=160)out.push(block(pos(l,m),4,11,17,'#e8382f'));});
+ lifts.slice(0,40).forEach(x=>{const l=x.l,L=len(l);if(!x.hd){for(let m=(t*6)%160;m<L;m+=160)out.push(block(pos(l,m),4,11,17,'#e8382f'));return;}
+  if(isDrag(x.t))return;
+  for(const dir of [1,-1])for(let m=(t*5)%130;m<L;m+=130){const at=dir>0?m:L-m,p0=pos(l,at),u=unit(p0,pos(l,Math.min(L,at+4))),p=side(p0,u,3.6*dir);
+   if(isCab(x.t))out.push(rect(p,u,.5,.5,16,20,'#2a333b'),rect(p,u,4.2,3,12.4,13.6,'#d8322a'),rect(p,u,4.3,3.1,13.6,15.2,'#1f3b52'),rect(p,u,4.2,3,15.2,16,'#f4f7fa'));
+   else out.push(rect(p,u,.35,.35,15,20,'#2a333b'),rect(p,u,1.2,4,14.4,15,'#d8322a'),rect(side(p,u,0),u,.3,4,15,16.2,'#2a333b'));
+  }});
  runs.slice(0,90).forEach((r,i)=>{const L=len(r.l);if(!L)return;const p=pos(r.l,(t*14+i*173)%L);p[0]+=Math.sin(t*2+i)*9/KX;
   out.push(block(p,2.6,0,6,['#ffb300','#e91e63','#7b3ff2','#00b3a4'][i%4]),block(p,1.8,6,9,'#2b2f36'));});
  return out;
@@ -845,13 +889,21 @@ function start(map){
  }
  add('g-trees','g-trees');add('g-roofs','g-roofs');add('g-poles','g-poles');add('g-move','g-move');
  let timer,count=-1,last='';map.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
- const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{if(map.isMoving())return;const c=map.getCenter(),key=[Math.round(c.lng*150),Math.round(c.lat*200),Math.round(map.getZoom()*2),(pisteFeatures||[]).length,query(map,'landcover','wood').length].join();if(key===last)return;last=key;map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));map.getSource('g-roofs').setData(fc(roofs(map)));map.getSource('g-cable').setData(fc(lifts.map(l=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l}}))));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},600);};
- map.on('moveend',build);
+ const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{if(map.isMoving())return;const c=map.getCenter(),key=[Math.round(c.lng*150),Math.round(c.lat*200),Math.round(map.getZoom()*2),(pisteFeatures||[]).length,query(map,'landcover','wood').length,hdLifts.length].join();if(key===last)return;last=key;map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));map.getSource('g-roofs').setData(fc(roofs(map)));map.getSource('g-cable').setData(fc(lifts.map(x=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:x.l}}))));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},600);};
+ map.on('moveend',build);loadLifts(build);
  map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded&&e.tile)build();});
  setInterval(()=>{if((pisteFeatures||[]).length!==count)build();},3000);
  build();
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(!still)setInterval(()=>{if(!document.hidden&&!map.isMoving()&&map.getContainer().offsetParent&&map.getZoom()>=12)map.getSource('g-move').setData(fc(movers(performance.now()/1000)));},180);
+ let seen=true,busy=false;
+ if('IntersectionObserver' in window)new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;}).observe(map.getContainer());
+ // Animation: nur sichtbar, nie zwei Updates gleichzeitig, Pause passt sich dem Handy an
+ const tick=()=>{let wait=180;if(!still&&!busy&&seen&&!document.hidden&&!map.isMoving()&&map.getZoom()>=12){busy=true;const t0=performance.now();map.once('render',()=>{busy=false;});map.getSource('g-move').setData(fc(movers(t0/1000)));wait=Math.min(600,180+(performance.now()-t0)*8);setTimeout(()=>{busy=false;},1000);}setTimeout(tick,wait);};
+ tick();
+ // Schärfe: erst senken, wenn das Verschieben wirklich langsam ist
+ let prev=0,frames=[],low=false;
+ map.on('render',()=>{const now=performance.now();if(!low&&map.isMoving()&&prev&&now-prev<250)frames.push(now-prev);prev=now;});
+ map.on('moveend',()=>{if(!low&&frames.length>40){if(frames.reduce((x,y)=>x+y,0)/frames.length>40){low=true;map.setPixelRatio(1.15);}frames=[];}});
  map.easeTo({zoom:13.6,pitch:66,duration:1200});
 }
 const btn=document.createElement('button');
@@ -912,6 +964,65 @@ function draw(){
  try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=45.958&longitude=6.445&elevation=2100&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,sunshine_duration&forecast_days=7&timezone=Europe%2FParis&models='+keys.join(','));if(!r.ok)throw 0;d=(await r.json()).daily;draw();}
  catch(e){document.getElementById('gbModels').textContent='Modellvergleich nicht erreichbar. Neuer Versuch in 1 Minute.';setTimeout(load,60000);}
 })();
+})();
+</script>
+<style>
+#gbCard{position:absolute;left:10px;bottom:90px;z-index:25;width:min(270px,calc(100% - 20px));padding:12px 14px;border-radius:8px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto;font-size:14px}
+#gbCard b.t{display:block;font:700 22px var(--serif);padding-right:32px}#gbCard button{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;color:inherit;font-size:20px;pointer-events:auto}
+.gb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.gb-grid span{display:block;color:var(--muted);font-size:12px}
+#gbSwitch{display:flex;gap:8px;margin:14px 0}#gbSwitch button{flex:1;padding:12px}
+#lcList details{border-bottom:1px solid var(--line)}#lcList summary{display:flex;justify-content:space-between;gap:8px;padding:12px 0;cursor:pointer}#lcList details>div{padding-bottom:12px}
+</style>
+<script>
+(function(){
+const NAMES={novice:['Grün','#2a9d55'],easy:['Blau','#1e7fd6'],intermediate:['Rot','#d93c32'],advanced:['Schwarz','#4a515a']};
+const info=f=>NAMES[f.properties.difficulty]||['Nicht klassifiziert','#7c9cac'];
+const km=m=>m?(m/1000).toFixed(2)+' km':'—';
+const grid=(len,m)=>`<div class="gb-grid"><div><span>Länge (OSM)</span><b>${km(len)}</b></div><div><span>Höhenverlust</span><b>${m===null?'…':m.drop!=null?'ca. '+Math.round(m.drop)+' m':'—'}</b></div><div><span>Gefälle im Schnitt</span><b>${m&&m.drop!=null&&len?(m.drop/len*100).toFixed(0)+' %':m===null?'…':'—'}</b></div><div><span>Steilste Stelle</span><b>${m===null?'…':m.maxSlope!=null?'ca. '+m.maxSlope.toFixed(0)+' %':'—'}</b></div></div>`;
+const lenOf=fs=>fs.reduce((a,f)=>a+(f.properties._length||lineLength(f.geometry.coordinates)),0);
+let lc=[],lcPromise=null,token=0;
+async function metrics(key,fs){try{return await getPisteMetrics(key,fs)||{};}catch(e){return{};}}
+window.gbCard=async function(f){
+ const name=f.properties.name||'Unbenannte Piste',isLC=f.properties.area==='LC',my=++token;
+ let fs=name==='Unbenannte Piste'?[f]:(isLC?lc:pisteFeatures).filter(x=>x.properties.name===name);if(!fs.length)fs=[f];
+ let card=document.getElementById('gbCard');if(!card){card=document.createElement('div');card.id='gbCard';document.getElementById('mapStage').appendChild(card);}
+ const d=info(fs[0]),len=lenOf(fs);
+ const draw=m=>{card.innerHTML=`<button type="button" aria-label="Schließen">✕</button><b class="t">${escapeHTML(name)}</b><div style="color:${d[1]};font-weight:600">● ${d[0]} · ${isLC?'La Clusaz':'Le Grand-Bornand'}</div>${grid(len,m)}`;card.querySelector('button').onclick=()=>{token++;card.remove();};};
+ draw(null);const m=await metrics((isLC?'LC:':'')+name+(name==='Unbenannte Piste'?len:''),fs);if(my===token)draw(m);
+};
+function loadLC(){
+ return lcPromise||(lcPromise=overpassData('[out:json][timeout:40];way["piste:type"="downhill"](45.855,6.40,45.925,6.53);out body geom;').then(g=>{
+  lc=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1).map(e=>{const c=e.geometry.map(q=>[q.lon,q.lat]),v=e.tags['piste:difficulty']||'';return{type:'Feature',properties:{area:'LC',name:e.tags.name||e.tags.ref||'Unbenannte Piste',difficulty:v==='expert'||v==='freeride'?'advanced':v,_length:lineLength(c)},geometry:{type:'LineString',coordinates:c}};});
+  list();onMap();
+ }).catch(e=>{lcPromise=null;document.getElementById('lcList').innerHTML='Pisten von La Clusaz konnten nicht geladen werden. <button type="button" class="soft-btn" id="lcRetry">Erneut laden</button>';document.getElementById('lcRetry').onclick=loadLC;diag('La Clusaz: '+e.message);}));
+}
+function list(){
+ const box=document.getElementById('lcList'),q=document.getElementById('lcSearch').value.toLowerCase(),lv=document.getElementById('lcLevel').value;
+ if(!lc.length){box.textContent='Wird geladen …';return;}
+ const groups=new Map();for(const f of lc){const n=f.properties.name;if(n==='Unbenannte Piste')continue;(groups.get(n)||groups.set(n,[]).get(n)).push(f);}
+ const rows=[...groups].filter(([n,fs])=>n.toLowerCase().includes(q)&&(!lv||info(fs[0])[0]===lv)).sort((a,b)=>a[0].localeCompare(b[0],'fr'));
+ box.innerHTML=rows.map(([n,fs])=>`<details data-n="${escapeHTML(n)}"><summary><span><b style="color:${info(fs[0])[1]}">▍</b> ${escapeHTML(n)}</span><span>${info(fs[0])[0]} · ${km(lenOf(fs))}</span></summary><div></div></details>`).join('')||'Keine Piste gefunden.';
+ box.querySelectorAll('details').forEach((el,i)=>el.addEventListener('toggle',async()=>{if(!el.open)return;const [n,fs]=rows[i],out=el.querySelector('div'),len=lenOf(fs);out.innerHTML=grid(len,null);out.innerHTML=grid(len,await metrics('LC:'+n,fs));}));
+}
+function onMap(){
+ const map=mapInstance;if(!map||!mapLoaded||!lc.length||map.getSource('lc'))return;
+ map.addSource('lc',{type:'geojson',data:{type:'FeatureCollection',features:lc}});
+ map.addLayer({id:'lc-lines',type:'line',source:'lc',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','difficulty'],'novice','#2a9d55','easy','#1e7fd6','intermediate','#d93c32','advanced','#3a414a','#7c9cac'],'line-width':['interpolate',['linear'],['zoom'],11,1.5,15,6]}});
+}
+const page=document.getElementById('pistes'),gbv=document.createElement('div');
+while(page.firstChild)gbv.appendChild(page.firstChild);
+const sw=document.createElement('div');sw.id='gbSwitch';sw.innerHTML='<button type="button" class="soft-btn active">Le Grand-Bornand</button><button type="button" class="soft-btn">La Clusaz</button>';
+const v=document.createElement('div');v.hidden=true;
+const k=(a,b,c)=>`<div class="card kpi"><div class="kpi-label">${a}</div><div class="kpi-value">${b}</div><div class="kpi-foot">${c}</div></div>`;
+v.innerHTML=`<div class="section-head"><div><h2>La Clusaz</h2><p>Mit Manigod, 1.100 bis 2.600 m</p></div><a class="tag" href="https://www.laclusaz.com/ski/ski-alpin/" target="_blank" rel="noopener">Offizielle Seite</a></div><div class="kpis" style="margin-bottom:8px">${k('Pistenlänge','125 km','Offizielle Angabe')}${k('Pisten','85','16 grün, 31 blau')}${k('Rot + schwarz','38','30 rot, 8 schwarz')}${k('Liftanlagen','47','Offizielle Angabe')}</div><div class="card wide-card"><div style="display:flex;flex-wrap:wrap;gap:8px"><input class="search" id="lcSearch" placeholder="Name suchen …"><select id="lcLevel"><option value="">Alle Schwierigkeitsgrade</option><option>Grün</option><option>Blau</option><option>Rot</option><option>Schwarz</option></select></div><div id="lcList">Wird geladen …</div><p class="source-note">Einzelne Pisten aus OpenStreetMap. Liste und Längen können von den offiziellen Angaben abweichen.</p></div>`;
+page.append(sw,gbv,v);
+[...sw.children].forEach((b,i)=>b.onclick=()=>{[...sw.children].forEach((x,j)=>x.classList.toggle('active',i===j));gbv.hidden=i===1;v.hidden=i===0;if(i===1)loadLC();});
+document.getElementById('lcSearch').oninput=list;document.getElementById('lcLevel').onchange=list;
+const wait=setInterval(()=>{const map=mapInstance;if(!map||!mapLoaded||!map.getLayer('piste-lines'))return;clearInterval(wait);
+ map.on('click',e=>{const ids=['piste-lines','lc-lines'].filter(id=>map.getLayer(id)),p=e.point;const h=map.queryRenderedFeatures([[p.x-12,p.y-12],[p.x+12,p.y+12]],{layers:ids})[0];if(!h)return;
+  const all=h.layer.id==='lc-lines'?lc:pisteFeatures,f=all.find(x=>x.properties.name===h.properties.name&&x.properties._length===h.properties._length)||all.find(x=>x.properties.name===h.properties.name);if(f)window.gbCard(f);});
+ setTimeout(()=>{loadLC();onMap();},5000);
+},400);
 })();
 </script>
 </body></html>
