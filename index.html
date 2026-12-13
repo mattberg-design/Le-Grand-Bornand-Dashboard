@@ -840,7 +840,7 @@ function trees(map){
    for(let i=Math.floor(x0*KX/step);i<=x1*KX/step;i++)for(let j=Math.floor(y0*KY/step);j<=y1*KY/step;j++){
     const k=i+':'+j;if(cells.has(k))continue;
     const p=[(i+rnd(i,j)*.8)*step/KX,(j+rnd(j,i)*.8)*step/KY];
-    if(inside(p,poly))cells.set(k,{p,s:.75+rnd(i+7,j)*.6,d:Math.hypot((p[0]-c.lng)*KX,(p[1]-c.lat)*KY)});
+    if(!(gbFixed&&inGB(p))&&inside(p,poly))cells.set(k,{p,s:.75+rnd(i+7,j)*.6,d:Math.hypot((p[0]-c.lng)*KX,(p[1]-c.lat)*KY)});
    }
   }
  }
@@ -857,12 +857,60 @@ function roofs(map){
   const g=f.geometry,r=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;if(!r||r.length<4)continue;
   const k=r[0][0].toFixed(5)+r[0][1].toFixed(5);if(seen.has(k))continue;seen.add(k);
   const h=f.properties.render_height||6;
-  if(inGB(r[0]))hd.push({r,h,d:Math.hypot(r[0][0]-c.lng,(r[0][1]-c.lat)*1.4)});
+  if(inGB(r[0])){if(!gbHouses)hd.push({r,h,d:Math.hypot(r[0][0]-c.lng,(r[0][1]-c.lat)*1.4)});}
   else if(out.length<2400){const n=r.length-1,cx=r.slice(0,n).reduce((a,q)=>a+q[0],0)/n,cy=r.slice(0,n).reduce((a,q)=>a+q[1],0)/n;
    [[1.15,0,1.2,'#6e4630'],[.85,1.2,2.4,'#f7fbff'],[.4,2.4,3.8,'#f7fbff']].forEach(([m,a,b,col])=>out.push(poly(col,r.map(q=>[cx+(q[0]-cx)*m,cy+(q[1]-cy)*m]),h+a,h+b)));}
  }
  hd.sort((a,b)=>a.d-b.d).slice(0,300).forEach((x,i)=>chalet(out,x.r,x.h,i<90&&map.getZoom()>=14.5));
  return out;
+}
+let gbFixed=false,gbAsked=false;
+// Wald in Grand-Bornand: einmal berechnen, im Browser merken, danach unverändert lassen
+function fixedTrees(map,done){
+ if(gbAsked)return;gbAsked=true;
+ const show=pts=>{const out=[];for(const [x,y] of pts){const p=[x,y],v=rnd(x*9e3,y*9e3),k=.65+v*.5,g=['#1d4a3c','#25594a','#32634f','#3f6b5c'][v*4|0];
+   out.push(block(p,6.5*k,2*k,7*k,g,6,v),block(p,5*k,7*k,11.5*k,g,6,v+.4),block(p,3.3*k,11.5*k,16*k,v>.5?'#dbe8ee':g,6,v),block(p,1.6*k,16*k,20*k,'#eef6fa',5,v));}
+  map.getSource('g-trees-gb').setData(fc(out));gbFixed=true;done();};
+ try{const c=JSON.parse(localStorage.getItem('gb-trees1'));if(c&&c.length){show(c);return;}}catch(e){}
+ const bb='(45.925,6.40,46.0,6.51)';
+ overpassData('[out:json][timeout:60];(way["natural"="wood"]'+bb+';way["landuse"="forest"]'+bb+';relation["natural"="wood"]'+bb+';relation["landuse"="forest"]'+bb+';);out geom;').then(res=>{
+  const found=new Map();
+  for(const e of res.data.elements||[]){
+   const lines=e.type==='way'?[e.geometry]:(e.members||[]).map(m=>m.geometry);const seg=[];
+   for(const l of lines)if(l)for(let i=1;i<l.length;i++)seg.push([l[i-1].lon,l[i-1].lat,l[i].lon,l[i].lat]);
+   if(!seg.length)continue;
+   let y0=90,y1=-90;for(const q of seg){y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+   // Zeile für Zeile: Schnittpunkte mit dem Waldrand paarweise füllen
+   for(let j=Math.ceil(Math.max(y0,45.925)*KY/36);j<=Math.min(y1,46)*KY/36;j++){
+    const y=j*36/KY,xs=seg.filter(q=>(q[1]>y)!==(q[3]>y)).map(q=>q[0]+(q[2]-q[0])*(y-q[1])/(q[3]-q[1])).sort((a,b)=>a-b);
+    for(let k=0;k+1<xs.length;k+=2)for(let i=Math.ceil(Math.max(xs[k],6.40)*KX/36);i<=Math.min(xs[k+1],6.51)*KX/36;i++)
+     found.set(i+':'+j,[+((i+rnd(i,j)*.7)*36/KX).toFixed(5),+((j+rnd(j,i)*.7)*36/KY).toFixed(5)]);
+   }
+  }
+  let pts=[...found.values()];if(pts.length>9000){const step=pts.length/9000;pts=Array.from({length:9000},(_,i)=>pts[i*step|0]);}
+  if(!pts.length)return;
+  try{localStorage.setItem('gb-trees1',JSON.stringify(pts));}catch(e){}
+  show(pts);
+ }).catch(e=>{gbAsked=false;diag('Fester Wald: '+e.message);});
+}
+let gbHouses=false,housesAsked=false;
+function fixedHouses(map,done){
+ if(housesAsked)return;housesAsked=true;
+ const show=list=>{
+  // feine Details nur dort, wo die Häuser am dichtesten stehen (höchstens 600)
+  const cell=r=>Math.round(r[0][0]*400)+':'+Math.round(r[0][1]*550),n={};
+  for(const [r] of list)n[cell(r)]=(n[cell(r)]||0)+1;
+  const far=[],near=[];
+  [...list].sort((a,b)=>n[cell(b[0])]-n[cell(a[0])]).forEach(([r,h],i)=>{chalet(far,r,h,false);chalet(near,r,h,i<600);});
+  map.getSource('g-houses-far').setData(fc(far));map.getSource('g-houses-near').setData(fc(near));gbHouses=true;done();
+ };
+ try{const c=JSON.parse(localStorage.getItem('gb-houses1'));if(c&&c.length){show(c);return;}}catch(e){}
+ overpassData('[out:json][timeout:60];way["building"](45.925,6.40,46.0,6.51);out body geom;').then(res=>{
+  const list=(res.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>3).slice(0,3000).map(e=>[e.geometry.map(q=>[+q.lon.toFixed(5),+q.lat.toFixed(5)]),Math.min(18,parseFloat(e.tags?.height)||parseFloat(e.tags?.['building:levels'])*3||6)]);
+  if(!list.length)return;
+  try{localStorage.setItem('gb-houses1',JSON.stringify(list));}catch(e){}
+  show(list);
+ }).catch(e=>{housesAsked=false;diag('Feste Häuser: '+e.message);});
 }
 function furniture(map){
  const out=[],seen=new Set();lifts=[];runs=[];
@@ -914,10 +962,10 @@ function start(map){
   const house=(id,col,base,top)=>map.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':col,'fill-extrusion-base':base,'fill-extrusion-height':top}},label);
   house('g-wall','#a8653c',0,h);
  }
- add('g-trees','g-trees');add('g-roofs','g-roofs');add('g-poles','g-poles');add('g-move','g-move');
+ add('g-trees','g-trees');add('g-trees-gb','g-trees-gb',{minzoom:12});add('g-roofs','g-roofs');add('g-houses-far','g-houses-far',{minzoom:13,maxzoom:14.5});add('g-houses-near','g-houses-near',{minzoom:14.5});add('g-poles','g-poles');add('g-move','g-move');
  let timer,count=-1,last='';map.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
  const build=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{if(map.isMoving())return;const c=map.getCenter(),key=[Math.round(c.lng*150),Math.round(c.lat*200),Math.round(map.getZoom()*2),(pisteFeatures||[]).length,query(map,'landcover','wood').length,hdLifts.length].join();if(key===last)return;last=key;map.getSource('g-trees').setData(fc(trees(map)));map.getSource('g-poles').setData(fc(furniture(map)));map.getSource('g-roofs').setData(fc(roofs(map)));map.getSource('g-cable').setData(fc(lifts.map(x=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:x.l}}))));count=(pisteFeatures||[]).length;}catch(e){diag('Spielwelt: '+e.message);}},600);};
- map.on('moveend',build);loadLifts(build);
+ map.on('moveend',build);loadLifts(build);setTimeout(()=>fixedTrees(map,()=>{last='';build();}),2500);setTimeout(()=>fixedHouses(map,()=>{last='';build();}),7000);
  map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded&&e.tile)build();});
  setInterval(()=>{if((pisteFeatures||[]).length!==count)build();},3000);
  build();
