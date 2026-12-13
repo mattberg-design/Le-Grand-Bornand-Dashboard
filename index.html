@@ -1142,4 +1142,17 @@ const wait=setInterval(()=>{
 },600);
 })();
 </script>
+<script>
+(function(){
+const L=[['g-lifts','Lifte'],['g-wires','Seile'],['g-poles','Stangen'],['g-move','Gondeln'],['g-wall','Hauswände'],['g-roofs','Dächer'],['g-houses-far','Häuser fern'],['g-houses-near','Häuser nah'],['g-trees','Bäume außen'],['g-trees-gb','Bäume Bornand'],['g-shadow','Schatten'],['buildings-3d','Grundgebäude']];
+let i=-1;const b=document.createElement('button');b.type='button';b.textContent='🔍 Fehler suchen';
+b.style.cssText='position:absolute;left:10px;bottom:136px;z-index:20;padding:10px 14px;border:0;border-radius:12px;background:#5b2a86;color:#fff;font:600 13px system-ui';
+const vis=(n,v)=>{try{if(n>=0&&L[n]&&mapInstance.getLayer(L[n][0]))mapInstance.setLayoutProperty(L[n][0],'visibility',v);}catch(e){}};
+b.onclick=()=>{if(!mapInstance||!mapLoaded)return;if(i>=0&&L[i][0]!=='buildings-3d')vis(i,'visible');
+ i++;if(i>=L.length){i=-1;b.textContent='🔍 Fehler suchen';return;}
+ if(L[i][0]==='buildings-3d'){b.textContent=(i+1)+'/'+L.length+' aus: '+L[i][1];vis(i,'none');return;}
+ vis(i,'none');b.textContent=(i+1)+'/'+L.length+' aus: '+L[i][1];};
+document.getElementById('mapStage').appendChild(b);
+})();
+</script>
 </body></html>
