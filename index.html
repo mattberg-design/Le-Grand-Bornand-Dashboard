@@ -129,6 +129,47 @@ h1{font-size:clamp(46px,12vw,96px)!important;line-height:.95!important}h2{font-s
 .hero:after{background:linear-gradient(0deg,rgba(6,20,34,.7),transparent 55%)!important}
 .mobile-nav{backdrop-filter:none!important}.mobile-nav button span{display:none!important}.mobile-nav button{font-weight:600;font-size:14px}.mobile-nav button.active{box-shadow:inset 0 3px #f26a1b}
 </style>
+<style>
+:root{--paper:#eaf1f7;--surface:#fff;--raised:#f2f6fa;--line:#cfdbe5;--photo:none;--veil:rgba(10,32,52,.05)}
+:root[data-theme="dark"]{--paper:#08131f;--surface:#112334;--raised:#1a3048;--line:#2b455e;--photo:brightness(.7) saturate(.8);--veil:rgba(5,16,32,.45)}
+.card:not(.map-card):not(:has(#weatherNow)):not(:has(#forecastTable)){background:var(--surface)!important;border-top:0!important;border-radius:6px!important;padding-inline:16px}
+.hero-img{filter:var(--photo)}
+#pistes::before,#weather::before{display:flex;align-items:flex-end;justify-content:flex-end;height:clamp(150px,30vw,260px);margin-bottom:14px;padding:6px 10px;border-radius:6px;color:#fff;font-size:11px;text-shadow:0 1px 3px #000;content:"Foto: Wikimedia Commons";background:linear-gradient(var(--veil),var(--veil)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Pic%20de%20Jallouvre%20en%20hiver%20%2820.II.15%29.JPG?width=1400") center 40%/cover #1d3a55}
+#weather::before{content:"Foto: DimiTalen, Wikimedia Commons";background-image:linear-gradient(var(--veil),var(--veil)),url("https://commons.wikimedia.org/wiki/Special:FilePath/Cha%C3%AEne%20des%20Aravis%20from%20Chalet%20des%20Biollaires%2C%20Morillon%2C%202014.jpg?width=1600")}
+:root[data-theme="dark"] .mobile-nav{background:#112334!important}
+:root:not([data-theme="dark"]) .mobile-nav{background:#fff!important;border-color:var(--line)!important}
+:root:not([data-theme="dark"]) .mobile-nav button{color:#52677a!important}
+:root:not([data-theme="dark"]) .mobile-nav button.active{color:#0f2233!important;background:#e3eef8!important}
+@media (orientation:landscape) and (max-height:600px){
+ .map-wrap{height:calc(100svh - 54px)!important;min-height:0!important;max-height:none!important;scroll-margin-top:4px}
+ .mobile-nav{bottom:2px!important;padding-block:2px!important}
+ .mobile-nav button{min-height:0!important;padding-block:8px!important}
+ #pistes::before,#weather::before{height:45svh}
+}
+#gbFull{top:10px!important;bottom:auto!important;right:56px!important}
+</style>
+<style>#mapStage>button{pointer-events:auto!important;touch-action:manipulation}</style>
+<style>
+/* System: Abstand 8/16, Radius 8, Flächen --surface/--raised, Rand --line */
+body:has(#overview:not(.active)) .hero{display:none}
+.topbar{padding-inline:14px!important}
+.card{padding:16px!important;border:1px solid var(--line)!important;border-radius:8px!important}
+.card.map-card,.card.list-card{padding:0!important;overflow:hidden}
+.list-card>*:not(.piste-list){margin-inline:14px}.list-card .piste-list{padding-inline:14px}
+#pistes .list-card>div:first-child{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}
+.search,select{background:var(--raised)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:8px!important;min-height:42px;max-width:100%}
+.kpis{gap:8px!important}.kpi{border-top:1px solid var(--line)!important}
+.soft-btn,.weather-switch button{background:var(--raised)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:8px!important}
+.soft-btn.active,.weather-switch button.active{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+:root[data-theme="dark"] .soft-btn.active,:root[data-theme="dark"] .weather-switch button.active{color:#08131f!important}
+.weather-card:has(#weatherNow) .weather-switch{background:transparent!important;border:0!important}
+.weather-card:has(#weatherNow) .weather-switch button{background:rgba(8,24,40,.55)!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+.weather-card:has(#weatherNow) .weather-switch button.active{background:#fff!important;color:#0f2233!important}
+.map-overlay{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;max-width:calc(100% - 70px)}
+#mapStage>#gbFull{top:auto!important;bottom:40px!important;right:10px!important}
+</style>
+<style>.weather-switch button{white-space:nowrap}.weather-card .weather-switch{flex-shrink:0}#pistes::before,#weather::before{margin-top:14px}</style>
+<style>.map-overlay,.map-overlay *{color:var(--ink)!important}:root[data-theme="dark"] .map-overlay{background:#112334!important}.card.list-card>:first-child{padding-top:14px}</style>
 </head>
 <body>
 <div class="shell">
@@ -178,7 +219,7 @@ h1{font-size:clamp(46px,12vw,96px)!important;line-height:.95!important}h2{font-s
 
 <section id="pistes" class="page">
   <div class="section-head"><div><h2>Pistenverzeichnis</h2><p>Offizieller Gesamtzähler: 48, 90 km Pisten, 24 Liftanlagen</p></div><a class="tag" href="https://de.legrandbornand.com/offnungszeiten-der-pisten-und-skififte/" target="_blank" rel="noopener">Offizielle Statusseite</a></div>
-  <div class="kpis" style="margin-bottom:8px"><div class="card kpi"><div class="kpi-label">Gesamte Pistenlänge</div><div class="kpi-value">90 km</div><div class="kpi-foot">Offizielle Angabe des Skigebiets</div></div><div class="card kpi"><div class="kpi-label">Grüne Pisten</div><div class="kpi-value">14</div><div class="kpi-foot">Leicht</div></div><div class="card kpi"><div class="kpi-label">Blaue Pisten</div><div class="kpi-value">15</div><div class="kpi-foot">Mittel / fairly easy</div></div><div class="card kpi"><div class="kpi-label">Rote + schwarze</div><div class="kpi-value">19</div><div class="kpi-foot">14 rot, 5 schwarz</div></div></div>
+  <div class="kpis" style="margin-bottom:8px"><div class="card kpi"><div class="kpi-label">Gesamte Pistenlänge</div><div class="kpi-value">90 km</div><div class="kpi-foot">Offizielle Angabe des Skigebiets</div></div><div class="card kpi"><div class="kpi-label">Grüne Pisten</div><div class="kpi-value">14</div><div class="kpi-foot">Leicht</div></div><div class="card kpi"><div class="kpi-label">Blaue Pisten</div><div class="kpi-value">15</div><div class="kpi-foot">Mittel</div></div><div class="card kpi"><div class="kpi-label">Rote + schwarze</div><div class="kpi-value">19</div><div class="kpi-foot">14 rot, 5 schwarz</div></div></div>
   <div class="card wide-card"><div class="piste-toolbar"><input class="search" id="pisteSearchFull" placeholder="Name suchen …"><select id="areaFilter"><option value="">Alle Sektoren</option><option>Rosay / Lachat</option><option>Joyère</option><option>Chinaillon</option><option>Maroly</option></select><select id="levelFilter"><option value="">Alle Schwierigkeitsgrade</option><option>Grün</option><option>Blau</option><option>Rot</option><option>Schwarz</option></select></div><div id="fullPisteList" class="piste-list" style="max-height:none;margin-top:14px"></div><p class="source-note" id="mappedPisteStats">Kartierte Linienlänge und Geometrieanzahl werden nach erfolgreichem OpenStreetMap-Abruf hier angezeigt.</p><p class="source-note">Offizielle Gebietsstatistik: 90 km, 48 Abfahrtspisten (14 grün, 15 blau, 14 rot, 5 schwarz) und 24 Liftanlagen (Stand: offizielle Website, Dezember 2026). Das Namensverzeichnis enthält 50 redaktionelle Einträge einschließlich Anfänger-/Bereichseinträgen. Es ist nicht identisch mit der offiziellen Zählung von 48 Abfahrtspisten. Die Abweichung wird sichtbar ausgewiesen statt durch willkürliches Löschen oder Umklassifizieren verdeckt. Einzelne Messwerte erscheinen nur bei passenden Geometrie- und Höhendaten.</p></div>
 </section>
 
@@ -195,7 +236,7 @@ h1{font-size:clamp(46px,12vw,96px)!important;line-height:.95!important}h2{font-s
 
 <details class="diag" id="diag"><summary>Diagnose anzeigen</summary><pre id="diagText"></pre><button class="soft-btn" id="diagCopy" type="button">Diagnose kopieren</button></details>
 <div class="sys"><span id="sysStatus"></span><button class="soft-btn" id="retryBtn" type="button">Daten neu laden</button><a href="https://en.legrandbornand.com/map-ski-area.html" target="_blank" rel="noopener">Offizieller Pistenplan</a><a href="https://www.opensnowmap.org/?lat=45.94&lon=6.43&zoom=12" target="_blank" rel="noopener">OpenSnowMap</a></div>
-<footer class="footer"><span>Grand Bornand, unabhängiges Community-Dashboard</span><span>Daten: OpenStreetMap, Open-Meteo, OpenFreeMap, Mapterhorn Terrain, NASA GIBS. Fotos: Vigorin (CC BY-SA 3.0), Loisirs 74</span> · Wetterbild: DimiTalen, Wikimedia Commons</footer>
+<footer class="footer"><span>Grand Bornand, unabhängiges Community-Dashboard</span><span>Daten: OpenStreetMap, Open-Meteo, OpenFreeMap, Mapterhorn Terrain, NASA GIBS. Fotos: Vigorin (CC BY-SA 3.0)</span> Wetterbild: DimiTalen, Wikimedia Commons</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
