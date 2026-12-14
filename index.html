@@ -830,7 +830,7 @@ function hdLift(out,x){
   for(let j=0;j<k;j++){const t=(j+.5)/k,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];for(const m of drag?[0]:[-3.6,3.6]){const w=rect(side(p,u,m),u,d/k+.3,.35,top+.9,top+1.25,'#232c34');w.properties.w=1;out.push(w);}}}
  const e=x.l.length-1;if(!drag){station(out,x.l[0],unit(x.l[0],x.l[1]));station(out,x.l[e],unit(x.l[e-1],x.l[e]));}
 }
-function loadLifts(done){if(hdAsked)return;hdAsked=true;overpassData('[out:json][timeout:30];way["aerialway"](45.855,6.40,46.01,6.55);out body geom;').then(g=>{hdLifts=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1&&!/station|pylon|zip|goods/.test(e.tags.aerialway)).map(e=>({l:e.geometry.map(q=>[q.lon,q.lat]),t:e.tags.aerialway,hd:true}));done();}).catch(e=>{hdAsked=false;diag('HD-Lifte: '+e.message);});}
+function loadLifts(done){if(hdAsked)return;hdAsked=true;overpassData('[out:json][timeout:30];way["aerialway"](45.855,6.40,46.01,6.55);out body geom;').then(g=>{hdLifts=(g.data.elements||[]).filter(e=>e.geometry&&e.geometry.length>1&&!/station|pylon|zip|goods/.test(e.tags.aerialway)).map(e=>({l:e.geometry.map(q=>[q.lon,q.lat]),t:e.tags.aerialway,hd:true,n:e.tags.name,cap:e.tags['aerialway:capacity'],occ:e.tags['aerialway:occupancy']}));window.gbLifts=hdLifts;done();}).catch(e=>{hdAsked=false;diag('HD-Lifte: '+e.message);});}
 
 function trees(map){
  const z=map.getZoom();if(z<12)return[];
@@ -1143,6 +1143,57 @@ const wait=setInterval(()=>{
  let last=-1;const fill=()=>{const n=read('gb-houses2').length+read('gb-trees2').length;if(n!==last){last=n;map.getSource('g-shadow').setData({type:'FeatureCollection',features:shadows()});}};
  fill();const t=setInterval(fill,5000);setTimeout(()=>clearInterval(t),90000);
 },600);
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Ferienort-Stil: großes Foto, viel Weiß, klare Kacheln */
+:root{--serif:"Figtree",system-ui,sans-serif;--sans:"Figtree",system-ui,sans-serif;--accent:#0a5c8f;--paper:#fff;--raised:#f3f6f8;--line:#dde6ec}
+:root[data-theme="dark"]{--accent:#7cc4ee}
+h1,h2,h3,.kpi-value,.brandname{font-weight:800!important;letter-spacing:-.01em!important}
+h2::after{content:"";display:block;width:44px;height:4px;border-radius:2px;background:#c8385a;margin-top:8px}
+.topbar .brandname{border-left:0!important;padding-left:0!important}.topbar{border-bottom:3px solid #c8385a!important}
+.nav button.active{border-bottom-color:#c8385a!important}
+.hero{border-radius:0!important;margin-inline:calc(50% - 50vw)!important;width:100vw!important;max-width:100vw!important;height:clamp(300px,56vh,520px)!important;margin-top:0!important}
+.hero h1{font-size:clamp(40px,8vw,76px)!important}
+#gbTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative;z-index:5;margin:-34px 0 20px}
+#gbTiles button{min-height:74px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:700 13px var(--sans);box-shadow:0 8px 22px rgba(10,40,70,.14)}
+#gbTiles b{display:block;font-size:24px}
+body:has(#overview:not(.active)) #gbTiles{display:none}
+.card,.map-card,.kpi{border-radius:16px!important}
+.soft-btn,#gbSwitch button,.weather-switch button{border-radius:999px!important}
+#gbLiftBtn{position:absolute;right:10px;bottom:90px;z-index:20;padding:10px 14px;border:0;border-radius:12px;background:#c8385a;color:#fff;font:700 13px var(--sans)}
+#gbLive{position:fixed;inset:0;z-index:100000;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#gbLive header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}#gbLive a{color:var(--accent)}
+#gbLive button{padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--raised);color:var(--ink)}#gbLive iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+<script>
+(function(){
+const URL_LIVE='https://bulletinv3.lumiplan.pro/bulletin.php?station=grandbornand&lang=de&isSoir=false';
+async function live(){
+ if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){}}
+ const d=document.createElement('div');d.id='gbLive';d.innerHTML=`<header><div><b>Lifte und Pisten live (Grand-Bornand)</b><br><small>Bulletin von Lumiplan. Bleibt es leer: <a href="${URL_LIVE}" target="_blank" rel="noopener">direkt öffnen</a></small></div><button type="button">✕ Schließen</button></header><iframe title="Live-Bulletin" src="${URL_LIVE}"></iframe>`;
+ d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);
+}
+const stage=document.getElementById('mapStage');
+const b=document.createElement('button');b.id='gbLiftBtn';b.type='button';b.textContent='🚡 Lifte live';b.onclick=live;stage.appendChild(b);
+const hero=document.querySelector('.hero');
+if(hero){const t=document.createElement('div');t.id='gbTiles';
+ [['☀️','Wetter','weather'],['⛷️','Pisten','pistes'],['🗺️','Karte','mountain'],['🚡','Lifte live',null]].forEach(([i,l,p])=>{const x=document.createElement('button');x.type='button';x.innerHTML='<b>'+i+'</b>'+l;x.onclick=()=>p?navigateTo(p):live();t.appendChild(x);});
+ hero.after(t);}
+const TYPES={gondola:'Gondelbahn',cable_car:'Seilbahn',mixed_lift:'Kombibahn',chair_lift:'Sesselbahn',drag_lift:'Schlepplift','t-bar':'Bügellift','j-bar':'Schlepplift',platter:'Tellerlift',rope_tow:'Seillift',magic_carpet:'Förderband'};
+const wait=setInterval(()=>{const map=mapInstance;if(!map||!mapLoaded)return;clearInterval(wait);
+ map.on('click',e=>{let best=null,min=14;
+  for(const x of window.gbLifts||[]){const q=x.l.map(c=>map.project(c));for(let i=1;i<q.length;i++){const a=q[i-1],c=q[i],dx=c.x-a.x,dy=c.y-a.y,t=Math.max(0,Math.min(1,((e.point.x-a.x)*dx+(e.point.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(a.x+t*dx-e.point.x,a.y+t*dy-e.point.y);if(d<min){min=d;best=x;}}}
+  if(!best)return;
+  setTimeout(()=>{
+   const len=lineLength(best.l),h=c=>map.queryTerrainElevation?map.queryTerrainElevation(c):null,a=h(best.l[0]),z=h(best.l[best.l.length-1]);
+   const rise=a!=null&&z!=null?'ca. '+Math.round(Math.abs(z-a)/1.25)+' m':'—';
+   document.getElementById('gbCard')?.remove();const card=document.createElement('div');card.id='gbCard';
+   card.innerHTML=`<button type="button" aria-label="Schließen">✕</button><b class="t">${escapeHTML(best.n||'Lift ohne Namen')}</b><div>${TYPES[best.t]||'Lift'}</div><div class="gb-grid"><div><span>Länge (OSM)</span><b>${(len/1000).toFixed(2)} km</b></div><div><span>Höhenunterschied</span><b>${rise}</b></div><div><span>Plätze je Fahrzeug</span><b>${escapeHTML(best.occ||'—')}</b></div><div><span>Personen/Stunde</span><b>${escapeHTML(best.cap||'—')}</b></div></div><p><a href="#" style="color:var(--accent);font-weight:700">Offen? Live-Status ansehen</a></p>`;
+   card.querySelector('button').onclick=()=>card.remove();card.querySelector('a').onclick=ev=>{ev.preventDefault();live();};stage.appendChild(card);
+  },30);});
+},500);
 })();
 </script>
 </body></html>
